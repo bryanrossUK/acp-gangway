@@ -1,0 +1,52 @@
+# acp-gangway configuration
+# Lives at ~/.config/acp-gangway/config.toml (mode 0600). No secrets go here:
+# pairing tokens are kept, hashed, in pairings.json next to it.
+
+# Address and port to listen on.
+listen = ":7443"
+
+# Host name or IP put into pairing links. Defaults to this machine's main IP
+# address (the source address of its default route).
+# public_host = "hermes-vm.lan"
+
+# Largest single JSON-RPC message, in bytes, in either direction.
+# max_message_bytes = 16777216
+
+[tls]
+# "self-signed" (default): generates server.key/server.crt on first run.
+#   Clients pin its fingerprint when they pair.
+# "off": plain HTTP/WS, only behind your own TLS proxy.
+mode = "self-signed"
+
+# Use your own certificate instead (used as is; pairing pins its fingerprint).
+# cert = "/etc/ssl/acp-gangway/fullchain.pem"
+# key  = "/etc/ssl/acp-gangway/privkey.pem"
+
+# Extra names/IPs for the self-signed certificate's SANs.
+# hosts = ["hermes-vm.lan", "192.168.1.50"]
+
+# Agents. Each pairing is for one of these (acp-gangway pair --agent NAME), and
+# its client connects to wss://host:7443/acp/<name>; clients never send a
+# command. command is an argv array (never run through a shell). cwd and env
+# are optional; env adds to the relay's own environment. A leading ~ is
+# expanded. One agent process is started per connection and stopped when it
+# closes. The name is the agent's identity: renaming one orphans its
+# pairings, and reusing a name points existing pairings at the new agent.
+# acp-gangway reload (or systemctl --user reload acp-gangway) applies edits
+# without dropping open connections.
+
+[agents.hermes-home]
+command = ["hermes", "acp"]
+cwd = "~"
+
+# A second Hermes profile. Check Hermes's profile flag/variable for your
+# version (e.g. a --profile flag or a separate HERMES_HOME) before relying on this.
+[agents.hermes-work]
+command = ["hermes", "acp"]
+cwd = "~/work"
+env = { HERMES_HOME = "~/.hermes-work" }
+
+# Claude Code through its ACP adapter. Pin the exact version.
+[agents.claude]
+command = ["npx", "--yes", "@agentclientprotocol/claude-agent-acp@0.97.0"]
+cwd = "~/code"

@@ -1,0 +1,35 @@
+# Sample systemd *user* unit for acp-gangway.
+#
+#   mkdir -p ~/.config/systemd/user
+#   cp acp-gangway.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now acp-gangway
+#   sudo loginctl enable-linger "$USER"   # keep it running while you're logged out
+#
+# Logs: journalctl --user -u acp-gangway -f
+# After editing the config: systemctl --user reload acp-gangway
+
+[Unit]
+Description=acp-gangway: ACP agents over WebSocket with TLS and pairing
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/acp-gangway serve
+# Rereads the config; open connections keep their agents.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+# Agents are found on this PATH; add where yours live (e.g. ~/.local/bin for
+# hermes, or a node install for npx).
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Let agents finish cleanly: the relay sends SIGTERM to each agent, then
+# SIGKILL after 5 seconds.
+KillMode=mixed
+TimeoutStopSec=20
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

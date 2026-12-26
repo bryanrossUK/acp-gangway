@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the project-local Go toolchain fetched by scripts/bootstrap-go.sh.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ ! -x "$root/.cache/go/bin/go" ]]; then
+  echo "Go toolchain missing: run scripts/bootstrap-go.sh" >&2
+  exit 1
+fi
+export GOROOT="$root/.cache/go"
+export GOPATH="$root/.cache/gopath"
+export GOMODCACHE="$root/.cache/gopath/pkg/mod"
+export GOCACHE="$root/.cache/gobuild"
+export GOTOOLCHAIN=local
+export GOFLAGS="${GOFLAGS:--modcacherw}"
+exec "$GOROOT/bin/go" "$@"
